@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tour Quote Studio — Quotation / Invoice / Itinerary Calculator</title>
+
+<!-- Bootstrap 5 -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+/* ============================================================
+   1. THEME TOKENS
+   ============================================================ */
+:root{
+  --c-blue:#0d6efd;
+  --c-teal:#0aa2c0;
+  --c-amber:#d97706;
+  --c-indigo:#4f46e5;
+  --c-purple:#6610f2;
+  --c-green:#198754;
+  --ink:#111827;
+  --muted:#6b7280;
+  --line:#e5e7eb;
+}
+
+body{
+  background:#f3f5f9;
+  color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  padding-bottom:60px;
+}
+
+/* ============================================================
+   2. NAVBAR
+   ============================================================ */
+.app-nav{
+  background:#fff;
+  border-bottom:3px solid var(--c-blue);
+  box-shadow:0 2px 10px rgba(15,23,42,.06);
+  z-index:1030;
+}
+.app-nav .navbar-brand{ letter-spacing:-.02em; }
+.app-nav .navbar-brand span{ color:var(--c-blue); }
+
+/* ============================================================
+   3. ACCENT CARDS (colour coded sections)
+   ============================================================ */
+.accent-card{
+  background:#fff;
+  border:1px solid var(--line);
+  border-left:5px solid var(--c-blue);
+  border-radius:.7rem;
+  overflow:hidden;
+  box-shadow:0 1px 3px rgba(15,23,42,.05);
+}
+.accent-card .card-head{
+  display:flex;align-items:center;justify-content:space-between;gap:.5rem;
+  padding:.6rem .85rem;
+  font-weight:600;font-size:.92rem;
+  border-bottom:1px solid rgba(0,0,0,.06);
+}
+.accent-card .card-body{ padding:.85rem; }
+
+.acc-blue  { border-left-color:var(--c-blue);   }
+.acc-blue   .card-head{ background:#e7f0ff; color:#0a58ca; }
+.acc-teal  { border-left-color:var(--c-teal);   }
+.acc-teal   .card-head{ background:#e0f7fb; color:#086b7f; }
+.acc-amber { border-left-color:var(--c-amber);  }
+.acc-amber  .card-head{ background:#fff5e0; color:#92400e; }
+.acc-indigo{ border-left-color:var(--c-indigo); }
+.acc-indigo .card-head{ background:#eceafe; color:#3730a3; }
+.acc-purple{ border-left-color:var(--c-purple); }
+.acc-purple .card-head{ background:#f2ebfe; color:#4c0fb3; }
+.acc-green { border-left-color:var(--c-green);  }
+.acc-green  .card-head{ background:#e3f6ec; color:#0f5132; }
+
+.mini-head{
+  font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;
+  color:var(--muted);font-weight:700;margin:.35rem 0 .1rem;
+}
+.form-label{ font-size:.76rem;font-weight:600;color:#374151;margin-bottom:.15rem; }
+
+/* ============================================================
+   4. LINE ITEM TABLES
+   ============================================================ */
+.item-table{ font-size:.85rem; }
+.item-table th{
+  font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted);font-weight:700;white-space:nowrap;
+  border-bottom:1px solid var(--line);
+  padding:.3rem .35rem;
+}
+.item-table td{ padding:.25rem .2rem; vertical-align:middle; border-color:#f3f4f6; }
+.item-table .col-num   { width:78px; }
+.item-table .col-money { width:108px; }
+.item-table .col-amount{ width:104px; }
+.item-table .col-act   { width:42px; }
+.item-table input{ min-width:0; }
+
+/* ============================================================
+   5. ITINERARY BUILDER
+   ============================================================ */
+.day-card{
+  border:1px solid var(--line);
+  border-left:4px solid var(--c-indigo);
+  border-radius:.6rem;
+  background:#fff;
+  margin-bottom:.6rem;
+  overflow:hidden;
+}
+.day-card .day-head{
+  display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  background:#f7f6ff;
+  padding:.4rem .6rem;
+  border-bottom:1px solid #eceafe;
+}
+.day-badge{
+  background:var(--c-indigo);color:#fff;
+  font-size:.7rem;font-weight:700;letter-spacing:.05em;
+  padding:.15rem .5rem;border-radius:999px;
+}
+.day-date{ font-size:.78rem;color:#4b5563;font-weight:600; }
+.day-actions{ margin-left:auto;display:flex;gap:.25rem; }
+.day-card .day-body{ padding:.6rem; }
+.day-card textarea{ resize:vertical; }
+
+.empty-hint{
+  border:1px dashed #c7d2fe;background:#f8f7ff;color:#4338ca;
+  border-radius:.6rem;padding:.9rem;font-size:.85rem;text-align:center;
+}
+
+/* ============================================================
+   6. LIVE SUMMARY PANEL (green)
+   ============================================================ */
+.summary-card{
+  background:linear-gradient(180deg,#ffffff 0%,#f4fbf7 100%);
+  border:1px solid #cfe9db;
+  border-left:5px solid var(--c-green);
+  border-radius:.7rem;
+  box-shadow:0 1px 3px rgba(15,23,42,.05);
+}
+.summary-card .card-head{
+  background:#e3f6ec;color:#0f5132;font-weight:700;font-size:.92rem;
+  padding:.6rem .85rem;border-bottom:1px solid #cfe9db;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.sum-row{
+  display:flex;justify-content:space-between;gap:.75rem;
+  padding:.24rem 0;font-size:.85rem;color:#374151;
+}
+.sum-row.sub{ border-top:1px solid #dbeafe;margin-top:.35rem;padding-top:.45rem;font-weight:600; }
+.sum-row.grand{
+  border-top:2px solid var(--c-green);margin-top:.4rem;padding-top:.5rem;
+  font-size:1.02rem;font-weight:800;color:#0f5132;
+}
+.sum-row.deposit{ color:#8a4b00;font-weight:600; }
+.sum-row.balance{
+  background:#fff4e5;border-radius:.4rem;padding:.4rem .5rem;margin-top:.35rem;
+  font-weight:800;color:#8a4b00;
+}
+.sum-row .lbl small{ color:var(--muted);font-weight:500; }
+
+/* ============================================================
+   7. PREVIEW SHEET (hand-written CSS, html2canvas-friendly)
+   ============================================================ */
+#previewSheet{
+  background:#ffffff;
+  color:#111827;
+  width:100%;
+  max-width:820px;
+  margin:0 auto;
+  padding:30px 34px 36px;
+  border-radius:10px;
+  box-shadow:0 8px 28px rgba(15,23,42,.14);
+  font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  font-size:13px;
+  line-height:1.5;
+}
+#previewSheet *{ box-sizing:border-box; }
+
+.sheet-top{
+  display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;
+  border-bottom:3px solid #0d6efd;
+  padding-bottom:14px;
+}
+.sheet-top.invoice{ border-bottom-color:#198754; }
+.sheet-agency-name{ font-size:20px;font-weight:800;color:#0b3d91;margin:0 0 4px;letter-spacing:-.01em; }
+.sheet-top.invoice .sheet-agency-name{ color:#0f5132; }
+.sheet-small{ font-size:11.5px;color:#4b5563;line-height:1.45; }
+
+.doc-badge{
+  display:inline-block;background:#0d6efd;color:#fff;
+  padding:5px 16px;border-radius:6px;
+  font-weight:800;letter-spacing:.12em;font-size:12px;
+}
+.doc-badge.invoice{ background:#198754; }
+.doc-meta{ text-align:right;font-size:11.5px;color:#374151;margin-top:8px;line-height:1.6; }
+.doc-meta strong{ color:#111827; }
+
+.sheet-cols{ display:flex;gap:24px;flex-wrap:wrap;margin:16px 0 6px; }
+.sheet-col{ flex:1 1 240px; }
+.sheet-col h5{
+  font-size:10.5px;text-transform:uppercase;letter-spacing:.11em;
+  color:#6b7280;margin:0 0 5px;font-weight:800;
+}
+.sheet-col p{ margin:0;font-size:12.5px;line-height:1.55;color:#1f2937; }
+.sheet-col .strong{ font-weight:700;font-size:13.5px;color:#111827; }
+
+.p-block-title{
+  font-size:11px;text-transform:uppercase;letter-spacing:.11em;
+  color:#6b7280;font-weight:800;margin:18px 0 2px;
+  border-bottom:1px solid #e5e7eb;padding-bottom:4px;
+}
+.p-table{ width:100%;border-collapse:collapse;margin:6px 0 2px;font-size:12.5px; }
+.p-table th{
+  background:#f1f5f9;color:#0f172a;text-align:left;
+  padding:6px 9px;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;
+  border-bottom:1px solid #e2e8f0;
+}
+.p-table td{ padding:6px 9px;border-bottom:1px solid #eef2f7;vertical-align:top; }
+.p-table .num{ text-align:right;white-space:nowrap; }
+.p-table .muted{ color:#6b7280;font-size:11px; }
+
+.totals-wrap{ display:flex;justify-content:flex-end;margin-top:12px; }
+.p-totals{ width:56%;min-width:260px;border-collapse:collapse;font-size:12.5px; }
+.p-totals td{ padding:5px 9px;color:#1f2937; }
+.p-totals .num{ text-align:right;white-space:nowrap; }
+.p-totals tr.grand td{
+  background:#e8f5ee;color:#0f5132;font-weight:800;font-size:14px;
+  border-top:2px solid #198754;
+}
+.p-totals tr.deposit td{ color:#8a4b00; }
+.p-totals tr.balance td{
+  background:#fff4e5;color:#8a4b00;font-weight:800;
+  border-top:2px solid #d97706;
+}
+
+/* Itinerary in the preview */
+.it-list{ margin-top:8px; }
+.it-day{
+  border:1px solid #e5e7eb;border-left:4px solid #4f46e5;border-radius:6px;
+  padding:9px 11px;margin-bottom:9px;background:#fcfcff;
+  page-break-inside:avoid;break-inside:avoid;
+}
+.it-head{ display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px; }
+.it-badge{
+  background:#4f46e5;color:#fff;font-size:10px;font-weight:800;
+  letter-spacing:.06em;padding:2px 7px;border-radius:999px;
+}
+.it-title{ font-weight:700;font-size:13px;color:#1f2937; }
+.it-date{ margin-left:auto;font-size:11px;color:#6b7280;font-weight:600; }
+.it-line{ font-size:12px;color:#374151;margin:2px 0; }
+.it-line b{ color:#111827; }
+.it-meta{ display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:#374151;margin-top:5px;
+  border-top:1px dashed #e5e7eb;padding-top:5px; }
+.it-notes{ font-size:11.5px;color:#6b7280;font-style:italic;margin-top:3px; }
+
+.sheet-terms{
+  margin-top:20px;border-top:1px solid #e5e7eb;padding-top:10px;
+  font-size:11px;color:#6b7280;line-height:1.6;
+}
+.sheet-terms strong{ color:#374151; }
+.sheet-sign{ display:flex;gap:40px;margin-top:26px;flex-wrap:wrap; }
+.sheet-sign div{ flex:1 1 180px;border-top:1px solid #9ca3af;padding-top:5px;font-size:11px;color:#6b7280; }
+
+/* ============================================================
+   8. EXPORT / PRINT
+   ============================================================ */
+body.exporting .no-print{ display:none !important; }
+body.exporting #previewSheet{ box-shadow:none !important; }
+
+@media print{
+  @page{ size:A4; margin:12mm; }
+  body{ background:#fff !important; padding:0 !important; }
+  body *{ visibility:hidden !important; }
+  #previewSheet, #previewSheet *{ visibility:visible !important; }
+  #previewSheet{
+    position:absolute !important;
+    left:0; top:0;
+    width:100% !important;
+    max-width:none !important;
+    margin:0 !important; padding:0 !important;
+    box-shadow:none !important; border-radius:0 !important;
+  }
+  .it-day{ page-break-inside:avoid; break-inside:avoid; }
+  .p-table{ page-break-inside:auto; }
+  .p-table tr{ page-break-inside:avoid; }
+}
+
+/* ============================================================
+   9. RESPONSIVE TWEAKS
+   ============================================================ */
+@media (max-width:575.98px){
+  #previewSheet{ padding:18px 16px 22px;font-size:12px; }
+  .p-totals{ width:100%; }
+  .sheet-top{ gap:12px; }
+  .doc-meta{ text-align:left; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAVBAR — mode toggle, sample loader, reset
+     ============================================================ -->
+<nav class="navbar navbar-expand-lg app-nav sticky-top py-2 no-print">
+  <div class="container-fluid">
+    <span class="navbar-brand fw-bold mb-0">🌴 Tour Quote <span>Studio</span></span>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="btn-group btn-group-sm" role="group" aria-label="Document mode">
+        <input type="radio" class="btn-check" name="docMode" id="modeQuotation" value="quotation" data-bind="mode" checked>
+        <label class="btn btn-outline-primary" for="modeQuotation">Quotation</label>
+        <input type="radio" class="btn-check" name="docMode" id="modeInvoice" value="invoice" data-bind="mode">
+        <label class="btn btn-outline-primary" for="modeInvoice">Invoice</label>
+      </div>
+      <button class="btn btn-sm btn-warning fw-semibold" data-act="sample">⚡ Load Sample Tour</button>
+      <button class="btn btn-sm btn-outline-secondary" data-act="reset">↺ Reset / New Quote</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid py-3">
+  <div class="row g-3">
+
+    <!-- ========================================================
+         LEFT COLUMN — EDITOR
+         ======================================================== -->
+    <div class="col-12 col-xl-5">
+
+      <!-- ---------- BLUE: Agency & Client ---------- -->
+      <section class="accent-card acc-blue mb-3">
+        <div class="card-head">
+          <span>🏢 Agency &amp; Client</span>
+          <span class="badge bg-primary">Details</span>
+        </div>
+        <div class="card-body">
+          <div class="mini-head">Agency</div>
+          <div class="row g-2">
+            <div class="col-12">
+              <label class="form-label">Agency name</label>
+              <input class="form-control form-control-sm" data-bind="agency.name" placeholder="Serendipity Travel Co.">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email</label>
+              <input class="form-control form-control-sm" data-bind="agency.email" placeholder="hello@agency.com">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone</label>
+              <input class="form-control form-control-sm" data-bind="agency.phone" placeholder="+94 11 234 5678">
+            </div>
+            <div class="col-md-7">
+              <label class="form-label">Address</label>
+              <input class="form-control form-control-sm" data-bind="agency.address" placeholder="Street, City, Country">
+            </div>
+            <div class="col-md-5">
+              <label class="form-label">Website</label>
+              <input class="form-control form-control-sm" data-bind="agency.website" placeholder="www.agency.com">
+            </div>
+          </div>
+
+          <div class="mini-head mt-3">Client</div>
+          <div class="row g-2">
+            <div class="col-12">
+              <label class="form-label">Client name</label>
+              <input class="form-control form-control-sm" data-bind="client.name" placeholder="Mr. &amp; Mrs. Traveller">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email</label>
+              <input class="form-control form-control-sm" data-bind="client.email" placeholder="client@email.com">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone</label>
+              <input class="form-control form-control-sm" data-bind="client.phone" placeholder="+44 7700 900123">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Address</label>
+              <input class="form-control form-control-sm" data-bind="client.address" placeholder="Client address">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- BLUE: Trip & Document ---------- -->
+      <section class="accent-card acc-blue mb-3">
+        <div class="card-head">
+          <span>🗺️ Trip &amp; Document</span>
+          <span class="badge bg-primary" id="modeBadge">Quotation</span>
+        </div>
+        <div class="card-body">
+          <div class="row g-2">
+            <div class="col-12">
+              <label class="form-label">Tour title</label>
+              <input class="form-control form-control-sm" data-bind="trip.title" placeholder="Sri Lanka Highlights">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Destination</label>
+              <input class="form-control form-control-sm" data-bind="trip.destination" placeholder="Sri Lanka">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Start date</label>
+              <input type="date" class="form-control form-control-sm" data-bind="trip.startDate">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Duration (days)</label>
+              <input type="number" min="1" step="1" class="form-control form-control-sm" data-bind="trip.days">
+            </div>
+
+            <div class="col-12"><div class="mini-head">Reference &amp; dates</div></div>
+
+            <div class="col-md-6 quotation-only">
+              <label class="form-label">Quotation no.</label>
+              <input class="form-control form-control-sm" data-bind="doc.quoteRef" placeholder="Q-2025-001">
+            </div>
+            <div class="col-md-6 invoice-only d-none">
+              <label class="form-label">Invoice no.</label>
+              <input class="form-control form-control-sm" data-bind="doc.invoiceNo" placeholder="INV-2025-001">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">Issue date</label>
+              <input type="date" class="form-control form-control-sm" data-bind="doc.issueDate">
+            </div>
+            <div class="col-md-6 quotation-only">
+              <label class="form-label">Valid until</label>
+              <input type="date" class="form-control form-control-sm" data-bind="doc.validityDate">
+            </div>
+            <div class="col-md-6 invoice-only d-none">
+              <label class="form-label">Payment due date</label>
+              <input type="date" class="form-control form-control-sm" data-bind="doc.dueDate">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- TEAL: Accommodation & Transport ---------- -->
+      <section class="accent-card acc-teal mb-3">
+        <div class="card-head">
+          <span>🏨 Accommodation &amp; Transport</span>
+          <span class="badge" style="background:#0aa2c0">Teal</span>
+        </div>
+        <div class="card-body">
+
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="mini-head mb-0">Accommodation</span>
+            <button class="btn btn-sm btn-outline-info py-0 px-2" data-act="add-item" data-group="accommodation">+ Add</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table item-table mb-0">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th class="col-num">Nights</th>
+                  <th class="col-num">Rooms</th>
+                  <th class="col-money">Rate/night</th>
+                  <th class="col-amount text-end">Amount</th>
+                  <th class="col-act"></th>
+                </tr>
+              </thead>
+              <tbody id="accBody"></tbody>
+            </table>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-1 mt-3">
+            <span class="mini-head mb-0">Transport &amp; Transfers</span>
+            <button class="btn btn-sm btn-outline-info py-0 px-2" data-act="add-item" data-group="transport">+ Add</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table item-table mb-0">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th class="col-num">Qty / Days</th>
+                  <th class="col-money">Rate</th>
+                  <th class="col-amount text-end">Amount</th>
+                  <th class="col-act"></th>
+                </tr>
+              </thead>
+              <tbody id="traBody"></tbody>
+            </table>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ---------- AMBER: Activities & Extras ---------- -->
+      <section class="accent-card acc-amber mb-3">
+        <div class="card-head">
+          <span>🎟️ Activities, Meals, Guides &amp; Extras</span>
+          <button class="btn btn-sm btn-outline-warning py-0 px-2 fw-semibold" data-act="add-item" data-group="activities">+ Add</button>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table item-table mb-0">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th class="col-num">Qty</th>
+                  <th class="col-money">Unit price</th>
+                  <th class="col-amount text-end">Amount</th>
+                  <th class="col-act"></th>
+                </tr>
+              </thead>
+              <tbody id="actBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- INDIGO: Itinerary builder ---------- -->
+      <section class="accent-card acc-indigo mb-3">
+        <div class="card-head">
+          <span>📅 Day-by-Day Itinerary</span>
+          <div class="d-flex gap-1">
+            <button class="btn btn-sm btn-outline-primary py-0 px-2" data-act="gen-days">
+              ⟳ Generate <span id="genDayCount">5</span> days
+            </button>
+            <button class="btn btn-sm btn-outline-primary py-0 px-2" data-act="add-day">+ Day</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="itineraryList"></div>
+        </div>
+      </section>
+
+      <!-- ---------- PURPLE: Markup / Discount / Tax / Currency ---------- -->
+      <section class="accent-card acc-purple mb-3">
+        <div class="card-head">
+          <span>⚙️ Markup, Discount, Tax &amp; Currency</span>
+          <span class="badge" style="background:#6610f2">Pricing</span>
+        </div>
+        <div class="card-body">
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label">Currency</label>
+              <select class="form-select form-select-sm" data-bind="currency">
+                <option value="USD">USD — US Dollar ($)</option>
+                <option value="EUR">EUR — Euro (€)</option>
+                <option value="GBP">GBP — Pound Sterling (£)</option>
+                <option value="LKR">LKR — Sri Lankan Rupee (Rs)</option>
+                <option value="SGD">SGD — Singapore Dollar (S$)</option>
+                <option value="AUD">AUD — Australian Dollar (A$)</option>
+                <option value="INR">INR — Indian Rupee (₹)</option>
+                <option value="JPY">JPY — Japanese Yen (¥)</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Markup (%)</label>
+              <input type="number" min="0" step="0.1" class="form-control form-control-sm" data-bind="markupPct">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Discount type</label>
+              <select class="form-select form-select-sm" data-bind="discountType">
+                <option value="percent">Percent (%)</option>
+                <option value="amount">Fixed amount</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Discount value</label>
+              <input type="number" min="0" step="0.01" class="form-control form-control-sm" data-bind="discountValue">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Tax / VAT (%)</label>
+              <input type="number" min="0" step="0.1" class="form-control form-control-sm" data-bind="taxPct">
+            </div>
+
+            <div class="col-md-6 invoice-only d-none">
+              <label class="form-label">Deposit paid</label>
+              <input type="number" min="0" step="0.01" class="form-control form-control-sm" data-bind="deposit">
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /left column -->
+
+    <!-- ========================================================
+         RIGHT COLUMN — SUMMARY + PREVIEW
+         ======================================================== -->
+    <div class="col-12 col-xl-7">
+
+      <!-- ---------- GREEN: live summary ---------- -->
+      <div class="summary-card mb-3 no-print">
+        <div class="card-head">
+          <span>💰 Live Summary</span>
+          <span class="badge bg-success" id="summaryCurrency">USD</span>
+        </div>
+        <div class="card-body py-2" id="summaryBody"></div>
+      </div>
+
+      <!-- ---------- Toolbar ---------- -->
+      <div class="toolbar no-print d-flex flex-wrap align-items-center gap-2 mb-2">
+        <div class="form-check form-switch me-auto mb-0">
+          <input class="form-check-input" type="checkbox" id="showItineraryToggle" data-bind="showItinerary" checked>
+          <label class="form-check-label small fw-semibold" for="showItineraryToggle">Show itinerary in document</label>
+        </div>
+        <button class="btn btn-sm btn-danger" data-act="export-pdf">⬇ PDF</button>
+        <button class="btn btn-sm btn-outline-secondary" data-act="export-png">⬇ PNG</button>
+        <button class="btn btn-sm btn-outline-secondary" data-act="export-jpg">⬇ JPG</button>
+        <button class="btn btn-sm btn-dark" data-act="print">🖨 Print</button>
+      </div>
+
+      <!-- ---------- The document preview ---------- -->
+      <div id="previewSheet"></div>
+
+    </div><!-- /right column -->
+
+  </div>
+</div>
+
+<!-- ============================================================
+     LIBRARIES
+     ============================================================ -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+<script>
+/* ================================================================
+   TOUR QUOTE STUDIO — app.js (inline)
+   ---------------------------------------------------------------
+   Sections:
+     1. Utilities
+     2. State model + persistence
+     3. Line-item group definitions
+     4. Calculation engine
+     5. Rendering (summary, preview, itinerary, line items)
+     6. Event wiring
+     7. Sample data
+     8. Export & print
+     9. Boot
+   ================================================================ */
+
+/* ================================================================
+   1. UTILITIES
+   ================================================================ */
+const $  = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+/** Safe number: non-numeric, empty or negative values collapse to 0. */
+const num = v => {
+  const n = parseFloat(v);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+
+/** Escape user text before injecting into HTML. */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+
+const pad2 = n => String(n).padStart(2, '0');
+
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+/** Add N days to a YYYY-MM-DD string. */
+function addDays(iso, n) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d.getTime())) return '';
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+/** Pretty-print a YYYY-MM-DD date. */
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-GB', {
+    weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+  });
+}
+
+const CURRENCIES = {
+  USD: { symbol: '$',  code: 'USD' },
+  EUR: { symbol: '€',  code: 'EUR' },
+  GBP: { symbol: '£',  code: 'GBP' },
+  LKR: { symbol: 'Rs', code: 'LKR' },
+  SGD: { symbol: 'S$', code: 'SGD' },
+  AUD: { symbol: 'A$', code: 'AUD' },
+  INR: { symbol: '₹',  code: 'INR' },
+  JPY: { symbol: '¥',  code: 'JPY' }
+};
+
+/** Format an amount using the currently selected currency. */
+function money(value) {
+  const cur = CURRENCIES[state.currency] || CURRENCIES.USD;
+  const n = round2(num(value) || (Number.isFinite(parseFloat(value)) ? Math.max(0, parseFloat(value)) : 0));
+  return `${cur.symbol} ${n.toLocaleString('en-US', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2
+  })}`;
+}
+
+/* --- nested object get/set helpers (for data-bind paths) --- */
+function setPath(obj, path, value) {
+  const parts = path.split('.');
+  let o = obj;
+  for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]];
+  o[parts[parts.length - 1]] = value;
+}
+function getPath(obj, path) {
+  return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+}
+
+/* ================================================================
+   2. STATE MODEL + PERSISTENCE
+   ================================================================ */
+const STORAGE_KEY = 'tourQuoteStudio.v1';
+
+const blankDay = () => ({
+  title: '', morning: '', afternoon: '', evening: '',
+  stay: '', meals: '', notes: ''
+});
+
+function defaultState() {
+  return {
+    mode: 'quotation',
+    currency: 'USD',
+
+    agency: { name: '', email: '', phone: '', address: '', website: '' },
+    client: { name: '', email: '', phone: '', address: '' },
+
+    trip: { title: '', destination: '', startDate: todayISO(), days: 5 },
+    doc: {
+      quoteRef: '', invoiceNo: '',
+      issueDate: todayISO(),
+      validityDate: addDays(todayISO(), 14),
+      dueDate: addDays(todayISO(), 30)
+    },
+
+    accommodation: [],
+    transport: [],
+    activities: [],
+
+    markupPct: 0,
+    discountType: 'percent',
+    discountValue: 0,
+    taxPct: 0,
+    deposit: 0,
+
+    itinerary: [],
+    showItinerary: true
+  };
+}
+
+/** Merge a persisted/partial object with defaults so nothing is ever undefined. */
+function normalizeState(s) {
+  const d = defaultState();
+  if (!s || typeof s !== 'object') return d;
+  const out = Object.assign({}, d, s);
+  out.agency = Object.assign({}, d.agency, s.agency || {});
+  out.client = Object.assign({}, d.client, s.client || {});
+  out.trip   = Object.assign({}, d.trip,   s.trip   || {});
+  out.doc    = Object.assign({}, d.doc,    s.doc    || {});
+  out.accommodation = Array.isArray(s.accommodation) ? s.accommodation : [];
+  out.transport     = Array.isArray(s.transport)     ? s.transport     : [];
+  out.activities    = Array.isArray(s.activities)    ? s.activities    : [];
+  out.itinerary     = Array.isArray(s.itinerary)     ? s.itinerary.map(x => Object.assign(blankDay(), x)) : [];
+  out.showItinerary = s.showItinerary !== false;
+  return out;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? normalizeState(JSON.parse(raw)) : null;
+  } catch (err) {
+    console.warn('Could not read saved state:', err);
+    return null;
+  }
+}
+
+let saveTimer = null;
+function saveState() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (err) { /* storage may be full / disabled — ignore */ }
+  }, 250);
+}
+
+/* The live application state. */
+let state = defaultState();
+
+/* ================================================================
+   3. LINE-ITEM GROUP DEFINITIONS
+   ================================================================ */
+const GROUPS = {
+  accommodation: {
+    title: 'Accommodation',
+    body: 'accBody',
+    cols: [
+      { key: 'desc',  label: 'Description', type: 'text',   cls: '',          ph: 'Hotel — room type' },
+      { key: 'nights',label: 'Nights',      type: 'number', cls: 'col-num',   min: 0, step: '1' },
+      { key: 'rooms', label: 'Rooms',       type: 'number', cls: 'col-num',   min: 0, step: '1' },
+      { key: 'rate',  label: 'Rate',        type: 'number', cls: 'col-money', min: 0, step: '0.01' }
+    ],
+    calc: it => num(it.nights) * num(it.rooms) * num(it.rate),
+    detail: it => `${num(it.nights)} night(s) × ${num(it.rooms)} room(s) × ${money(num(it.rate))}`
+  },
+  transport: {
+    title: 'Transport & Transfers',
+    body: 'traBody',
+    cols: [
+      { key: 'desc', label: 'Description', type: 'text',   cls: '',          ph: 'Private car + chauffeur guide' },
+      { key: 'qty',  label: 'Qty',         type: 'number', cls: 'col-num',   min: 0, step: '1' },
+      { key: 'rate', label: 'Rate',        type: 'number', cls: 'col-money', min: 0, step: '0.01' }
+    ],
+    calc: it => num(it.qty) * num(it.rate),
+    detail: it => `${num(it.qty)} × ${money(num(it.rate))}`
+  },
+  activities: {
+    title: 'Activities & Extras',
+    body: 'actBody',
+    cols: [
+      { key: 'desc', label: 'Description', type: 'text',   cls: '',          ph: 'Excursion / meal / guide' },
+      { key: 'qty',  label: 'Qty',         type: 'number', cls: 'col-num',   min: 0, step: '1' },
+      { key: 'rate', label: 'Unit price',  type: 'number', cls: 'col-money', min: 0, step: '0.01' }
+    ],
+    calc: it => num(it.qty) * num(it.rate),
+    detail: it => `${num(it.qty)} × ${money(num(it.rate))}`
+  }
+};
+
+const newItem = groupKey =>
+  groupKey === 'accommodation'
+    ? { desc: '', nights: 1, rooms: 1, rate: 0 }
+    : { desc: '', qty: 1, rate: 0 };
+
+/* ================================================================
+   4. CALCULATION ENGINE
+   ================================================================ */
+function calcTotals() {
+  const acc = state.accommodation.reduce((sum, it) => sum + GROUPS.accommodation.calc(it), 0);
+  const tra = state.transport.reduce((sum, it) => sum + GROUPS.transport.calc(it), 0);
+  const act = state.activities.reduce((sum, it) => sum + GROUPS.activities.calc(it), 0);
+
+  const subtotal    = acc + tra + act;
+  const markup      = subtotal * num(state.markupPct) / 100;
+  const afterMarkup = subtotal + markup;
+
+  const discount = state.discountType === 'percent'
+    ? afterMarkup * num(state.discountValue) / 100
+    : Math.min(num(state.discountValue), afterMarkup);
+
+  const taxable = Math.max(0, afterMarkup - discount);
+  const tax     = taxable * num(state.taxPct) / 100;
+  const grand   = taxable + tax;
+
+  const deposit = Math.min(num(state.deposit), grand);
+  const balance = Math.max(0, grand - deposit);
+
+  return { acc, tra, act, subtotal, markup, afterMarkup, discount, taxable, tax, grand, deposit, balance };
+}
+
+/* ================================================================
+   5. RENDERING
+   ================================================================ */
+
+/* ---------- 5a. Line item rows ---------- */
+function renderGroup(groupKey) {
+  const g = GROUPS[groupKey];
+  const body = document.getElementById(g.body);
+  if (!body) return;
+
+  const items = state[groupKey] || [];
+  const colCount = g.cols.length + 2; // + amount + action
+
+  if (!items.length) {
+    body.innerHTML = `<tr><td colspan="${colCount}" class="text-center text-muted small py-2">
+      No items yet — click “Add”.</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = items.map((it, i) => `
+    <tr>
+      ${g.cols.map(c => `
+        <td class="${c.cls}">
+          <input class="form-control form-control-sm"
+                 type="${c.type}"
+                 data-group="${groupKey}" data-index="${i}" data-field="${c.key}"
+                 value="${esc(it[c.key] ?? '')}"
+                 ${c.min !== undefined ? `min="${c.min}"` : ''}
+                 ${c.step ? `step="${c.step}"` : ''}
+                 placeholder="${esc(c.ph || '')}">
+        </td>`).join('')}
+      <td class="text-end fw-semibold item-amount" data-group="${groupKey}" data-index="${i}">
+        ${money(g.calc(it))}
+      </td>
+      <td class="text-end">
+        <button class="btn btn-sm btn-outline-danger py-0 px-2"
+                data-act="del-item" data-group="${groupKey}" data-index="${i}"
+                title="Remove line">&times;</button>
+      </td>
+    </tr>`).join('');
+}
+
+/** Refresh only the amount cells (no DOM rebuild → keeps focus). */
+function updateAmounts() {
+  $$('.item-amount').forEach(cell => {
+    const g = GROUPS[cell.dataset.group];
+    const item = state[cell.dataset.group]?.[+cell.dataset.index];
+    if (g && item) cell.textContent = money(g.calc(item));
+  });
+}
+
+/* ---------- 5b. Itinerary builder ---------- */
+function renderItinerary() {
+  const wrap = document.getElementById('itineraryList');
+  if (!wrap) return;
+
+  if (!state.itinerary.length) {
+    wrap.innerHTML = `<div class="empty-hint">
+      No days yet. Set your <strong>trip duration</strong> and click
+      <strong>Generate days</strong>, or add a day manually.
+    </div>`;
+    return;
+  }
+
+  wrap.innerHTML = state.itinerary.map((d, i) => {
+    const date = addDays(state.trip.startDate, i);
+    return `
+    <div class="day-card" data-day-index="${i}">
+      <div class="day-head">
+        <span class="day-badge">Day ${i + 1}</span>
+        <span class="day-date">${date ? fmtDate(date) : 'Set a start date'}</span>
+        <div class="day-actions">
+          <button class="btn btn-sm btn-light py-0 px-2" data-act="day-up"   data-index="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">▲</button>
+          <button class="btn btn-sm btn-light py-0 px-2" data-act="day-down" data-index="${i}" ${i === state.itinerary.length - 1 ? 'disabled' : ''} title="Move down">▼</button>
+          <button class="btn btn-sm btn-outline-danger py-0 px-2" data-act="day-del" data-index="${i}" title="Delete day">✕</button>
+        </div>
+      </div>
+      <div class="day-body">
+        <div class="row g-2">
+          <div class="col-12">
+            <label class="form-label">Day title / route</label>
+            <input class="form-control form-control-sm" data-day="${i}" data-field="title"
+                   value="${esc(d.title)}" placeholder="e.g. Colombo → Dambulla → Sigiriya">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Morning</label>
+            <textarea class="form-control form-control-sm" rows="2" data-day="${i}" data-field="morning"
+                      placeholder="Morning activities">${esc(d.morning)}</textarea>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Afternoon</label>
+            <textarea class="form-control form-control-sm" rows="2" data-day="${i}" data-field="afternoon"
+                      placeholder="Afternoon activities">${esc(d.afternoon)}</textarea>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Evening</label>
+            <textarea class="form-control form-control-sm" rows="2" data-day="${i}" data-field="evening"
+                      placeholder="Evening activities">${esc(d.evening)}</textarea>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Accommodation / Overnight</label>
+            <input class="form-control form-control-sm" data-day="${i}" data-field="stay"
+                   value="${esc(d.stay)}" placeholder="Hotel name / city">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Meals included</label>
+            <input class="form-control form-control-sm" data-day="${i}" data-field="meals"
+                   value="${esc(d.meals)}" placeholder="e.g. Breakfast, Dinner">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Notes</label>
+            <input class="form-control form-control-sm" data-day="${i}" data-field="notes"
+                   value="${esc(d.notes)}" placeholder="Optional notes for this day">
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/** Cheap refresh of the day-date labels (doesn't touch inputs). */
+function updateDayDates() {
+  $$('#itineraryList .day-card').forEach((card, i) => {
+    const el = card.querySelector('.day-date');
+    if (!el) return;
+    const d = addDays(state.trip.startDate, i);
+    el.textContent = d ? fmtDate(d) : 'Set a start date';
+  });
+}
+
+/* ---------- 5c. Mode-dependent UI ---------- */
+function updateModeUI() {
+  const isInvoice = state.mode === 'invoice';
+  $$('.quotation-only').forEach(el => el.classList.toggle('d-none', isInvoice));
+  $$('.invoice-only').forEach(el => el.classList.toggle('d-none', !isInvoice));
+  const badge = document.getElementById('modeBadge');
+  if (badge) badge.textContent = isInvoice ? 'Invoice' : 'Quotation';
+}
+
+/* ---------- 5d. Green live summary ---------- */
+function renderSummary() {
+  const t = calcTotals();
+  const isInvoice = state.mode === 'invoice';
+  const curCode = (CURRENCIES[state.currency] || CURRENCIES.USD).code;
+
+  const curEl = document.getElementById('summaryCurrency');
+  if (curEl) curEl.textContent = curCode;
+
+  const discountLabel = state.discountType === 'percent'
+    ? `Discount (${num(state.discountValue)}%)`
+    : 'Discount';
+
+  const body = document.getElementById('summaryBody');
+  if (!body) return;
+
+  body.innerHTML = `
+    <div class="sum-row"><span class="lbl">Accommodation</span><span>${money(t.acc)}</span></div>
+    <div class="sum-row"><span class="lbl">Transport &amp; transfers</span><span>${money(t.tra)}</span></div>
+    <div class="sum-row"><span class="lbl">Activities &amp; extras</span><span>${money(t.act)}</span></div>
+    <div class="sum-row sub"><span class="lbl">Subtotal</span><span>${money(t.subtotal)}</span></div>
+    ${num(state.markupPct) ? `<div class="sum-row"><span class="lbl">Markup <small>(${num(state.markupPct)}%)</small></span><span>+ ${money(t.markup)}</span></div>` : ''}
+    ${t.discount ? `<div class="sum-row"><span class="lbl">${discountLabel}</span><span>− ${money(t.discount)}</span></div>` : ''}
+    ${num(state.taxPct) ? `<div class="sum-row"><span class="lbl">Tax / VAT <small>(${num(state.taxPct)}%)</small></span><span>+ ${money(t.tax)}</span></div>` : ''}
+    <div class="sum-row grand"><span>Grand Total</span><span>${money(t.grand)}</span></div>
+    ${isInvoice ? `
+      <div class="sum-row deposit"><span class="lbl">Deposit paid</span><span>− ${money(t.deposit)}</span></div>
+      <div class="sum-row balance"><span>Balance Due</span><span>${money(t.balance)}</span></div>
+    ` : ''}
+  `;
+}
+
+/* ---------- 5e. Document preview sheet ---------- */
+function renderPreview() {
+  const s = state;
+  const t = calcTotals();
+  const isInvoice = s.mode === 'invoice';
+
+  const docTitle = isInvoice ? 'INVOICE' : 'QUOTATION';
+  const docRef   = isInvoice ? (s.doc.invoiceNo || '—') : (s.doc.quoteRef || '—');
+  const dateLabel = isInvoice ? 'Due date' : 'Valid until';
+  const dateValue = isInvoice ? s.doc.dueDate : s.doc.validityDate;
+
+  /* --- item tables --- */
+  const groupTable = (key) => {
+    const g = GROUPS[key];
+    const items = s[key] || [];
+    if (!items.length) return '';
+    const rows = items.map(it => `
+      <tr>
+        <td>
+          ${esc(it.desc || '—')}
+          <div class="muted">${esc(g.detail(it))}</div>
+        </td>
+        <td class="num">${money(g.calc(it))}</td>
+      </tr>`).join('');
+    return `
+      <table class="p-table">
+        <thead><tr><th>${esc(g.title)}</th><th class="num">Amount</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  };
+
+  /* --- totals block --- */
+  const discountLabel = s.discountType === 'percent'
+    ? `Discount (${num(s.discountValue)}%)`
+    : 'Discount';
+
+  const totalsRows = [
+    `<tr><td>Subtotal</td><td class="num">${money(t.subtotal)}</td></tr>`,
+    num(s.markupPct) ? `<tr><td>Markup (${num(s.markupPct)}%)</td><td class="num">${money(t.markup)}</td></tr>` : '',
+    t.discount ? `<tr><td>${discountLabel}</td><td class="num">− ${money(t.discount)}</td></tr>` : '',
+    num(s.taxPct) ? `<tr><td>Tax / VAT (${num(s.taxPct)}%)</td><td class="num">${money(t.tax)}</td></tr>` : '',
+    `<tr class="grand"><td>Grand Total</td><td class="num">${money(t.grand)}</td></tr>`,
+    isInvoice ? `<tr class="deposit"><td>Deposit paid</td><td class="num">− ${money(t.deposit)}</td></tr>` : '',
+    isInvoice ? `<tr class="balance"><td>Balance Due</td><td class="num">${money(t.balance)}</td></tr>` : ''
+  ].join('');
+
+  /* --- itinerary block --- */
+  let itineraryHTML = '';
+  if (s.showItinerary && s.itinerary.length) {
+    const days = s.itinerary.map((d, i) => {
+      const date = addDays(s.trip.startDate, i);
+      const lines = [
+        d.morning   ? `<div class="it-line"><b>Morning:</b> ${esc(d.morning)}</div>` : '',
+        d.afternoon ? `<div class="it-line"><b>Afternoon:</b> ${esc(d.afternoon)}</div>` : '',
+        d.evening   ? `<div class="it-line"><b>Evening:</b> ${esc(d.evening)}</div>` : ''
+      ].join('');
+      const meta = [
+        d.stay  ? `<span><b>Overnight:</b> ${esc(d.stay)}</span>` : '',
+        d.meals ? `<span><b>Meals:</b> ${esc(d.meals)}</span>` : ''
+      ].join('');
+      return `
+        <div class="it-day">
+          <div class="it-head">
+            <span class="it-badge">DAY ${i + 1}</span>
+            <span class="it-title">${esc(d.title || `Day ${i + 1}`)}</span>
+            <span class="it-date">${date ? fmtDate(date) : ''}</span>
+          </div>
+          ${lines}
+          ${meta ? `<div class="it-meta">${meta}</div>` : ''}
+          ${d.notes ? `<div class="it-notes">${esc(d.notes)}</div>` : ''}
+        </div>`;
+    }).join('');
+
+    itineraryHTML = `
+      <div class="p-block-title">Day-by-Day Itinerary</div>
+      <div class="it-list">${days}</div>`;
+  }
+
+  /* --- terms --- */
+  const termsHTML = isInvoice
+    ? `<strong>Payment terms:</strong> Payment is due by
+       <strong>${esc(fmtDate(s.doc.dueDate))}</strong>. Please quote invoice number
+       <strong>${esc(docRef)}</strong> with your remittance. All amounts are in
+       ${esc((CURRENCIES[s.currency] || CURRENCIES.USD).code)}.
+       Services are subject to availability at the time of confirmation.`
+    : `<strong>Terms &amp; conditions:</strong> This quotation is valid until
+       <strong>${esc(fmtDate(s.doc.validityDate))}</strong>. Prices are quoted in
+       ${esc((CURRENCIES[s.currency] || CURRENCIES.USD).code)} and are subject to availability
+       at the time of booking. A confirmation deposit is required to secure reservations.
+       Rates may change without prior notice until a booking is confirmed.`;
+
+  /* --- assemble --- */
+  document.getElementById('previewSheet').innerHTML = `
+    <div class="sheet-top ${isInvoice ? 'invoice' : ''}">
+      <div>
+        <h1 class="sheet-agency-name">${esc(s.agency.name || 'Your Travel Agency')}</h1>
+        <div class="sheet-small">
+          ${s.agency.address ? esc(s.agency.address) + '<br>' : ''}
+          ${s.agency.phone ? 'Tel: ' + esc(s.agency.phone) : ''}
+          ${s.agency.email ? (s.agency.phone ? ' · ' : '') + esc(s.agency.email) : ''}
+          ${s.agency.website ? '<br>' + esc(s.agency.website) : ''}
+        </div>
+      </div>
+      <div>
+        <span class="doc-badge ${isInvoice ? 'invoice' : ''}">${docTitle}</span>
+        <div class="doc-meta">
+          <div><strong>Ref:</strong> ${esc(docRef)}</div>
+          <div><strong>Issue date:</strong> ${esc(fmtDate(s.doc.issueDate))}</div>
+          <div><strong>${dateLabel}:</strong> ${esc(fmtDate(dateValue))}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-cols">
+      <div class="sheet-col">
+        <h5>Prepared for</h5>
+        <p>
+          <span class="strong">${esc(s.client.name || '—')}</span><br>
+          ${s.client.address ? esc(s.client.address) + '<br>' : ''}
+          ${s.client.phone ? 'Tel: ' + esc(s.client.phone) + '<br>' : ''}
+          ${s.client.email ? esc(s.client.email) : ''}
+        </p>
+      </div>
+      <div class="sheet-col">
+        <h5>Trip details</h5>
+        <p>
+          <span class="strong">${esc(s.trip.title || 'Tour Package')}</span><br>
+          ${s.trip.destination ? 'Destination: ' + esc(s.trip.destination) + '<br>' : ''}
+          Start: ${esc(fmtDate(s.trip.startDate))}<br>
+          Duration: ${num(s.trip.days) || (s.itinerary.length || 0)} day(s)
+        </p>
+      </div>
+    </div>
+
+    ${groupTable('accommodation')}
+    ${groupTable('transport')}
+    ${groupTable('activities')}
+
+    <div class="totals-wrap">
+      <table class="p-totals">${totalsRows}</table>
+    </div>
+
+    ${itineraryHTML}
+
+    <div class="sheet-terms">${termsHTML}</div>
+
+    <div class="sheet-sign">
+      <div>Authorised signature</div>
+      <div>Client acceptance / date</div>
+    </div>
+  `;
+}
+
+/* ---------- 5f. Master update ---------- */
+function updateUI() {
+  updateModeUI();
+  updateAmounts();
+  updateDayDates();
+  renderSummary();
+  renderPreview();
+
+  const genCount = document.getElementById('genDayCount');
+  if (genCount) genCount.textContent = num(state.trip.days) || 0;
+
+  saveState();
+}
+
+/* ---------- 5g. Push state → form controls ---------- */
+function syncBindings() {
+  $$('[data-bind]').forEach(el => {
+    const value = getPath(state, el.dataset.bind);
+    if (el.type === 'radio')        el.checked = (el.value === value);
+    else if (el.type === 'checkbox') el.checked = !!value;
+    else                             el.value = value ?? '';
+  });
+}
+
+/* ================================================================
+   6. EVENT WIRING
+   ================================================================ */
+
+/* --- static inputs (data-bind) --- */
+function bindStaticInputs() {
+  $$('[data-bind]').forEach(el => {
+    const evt = (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio')
+      ? 'change' : 'input';
+
+    el.addEventListener(evt, () => {
+      if (el.type === 'radio' && !el.checked) return;
+
+      let value;
+      if (el.type === 'checkbox')      value = el.checked;
+      else                             value = el.value;
+
+      setPath(state, el.dataset.bind, value);
+      updateUI();
+    });
+  });
+}
+
+/* --- dynamic inputs: line items + itinerary --- */
+document.addEventListener('input', e => {
+  const el = e.target;
+
+  // Line item fields
+  if (el.dataset.group && el.dataset.field) {
+    const { group, index, field } = el.dataset;
+    const item = state[group]?.[+index];
+    if (item) { item[field] = el.value; updateUI(); }
+    return;
+  }
+
+  // Itinerary day fields
+  if (el.dataset.day !== undefined && el.dataset.field) {
+    const day = state.itinerary[+el.dataset.day];
+    if (day) { day[el.dataset.field] = el.value; updateUI(); }
+  }
+});
+
+/* --- click delegation for all buttons --- */
+document.addEventListener('click', async e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+
+  const act = btn.dataset.act;
+
+  switch (act) {
+
+    /* ---- line items ---- */
+    case 'add-item': {
+      const group = btn.dataset.group;
+      state[group].push(newItem(group));
+      renderGroup(group);
+      updateUI();
+      break;
+    }
+    case 'del-item': {
+      const group = btn.dataset.group;
+      state[group].splice(+btn.dataset.index, 1);
+      renderGroup(group);
+      updateUI();
+      break;
+    }
+
+    /* ---- itinerary ---- */
+    case 'add-day':
+      state.itinerary.push(blankDay());
+      renderItinerary();
+      updateUI();
+      break;
+
+    case 'day-del':
+      state.itinerary.splice(+btn.dataset.index, 1);
+      renderItinerary();
+      updateUI();
+      break;
+
+    case 'day-up': {
+      const i = +btn.dataset.index;
+      if (i > 0) {
+        [state.itinerary[i - 1], state.itinerary[i]] = [state.itinerary[i], state.itinerary[i - 1]];
+        renderItinerary();
+        updateUI();
+      }
+      break;
+    }
+    case 'day-down': {
+      const i = +btn.dataset.index;
+      if (i < state.itinerary.length - 1) {
+        [state.itinerary[i + 1], state.itinerary[i]] = [state.itinerary[i], state.itinerary[i + 1]];
+        renderItinerary();
+        updateUI();
+      }
+      break;
+    }
+    case 'gen-days': {
+      generateDays(num(state.trip.days));
+      break;
+    }
+
+    /* ---- global ---- */
+    case 'sample':
+      loadSample();
+      break;
+
+    case 'reset':
+      resetAll();
+      break;
+
+    /* ---- exports ---- */
+    case 'export-pdf':  exportPDF();  break;
+    case 'export-png':  exportImage('png'); break;
+    case 'export-jpg':  exportImage('jpg'); break;
+    case 'print':       window.print(); break;
+  }
+});
+
+/** Generate N day cards, keeping any existing day data. */
+function generateDays(count) {
+  const n = Math.max(0, Math.min(60, Math.floor(num(count))));
+  const existing = state.itinerary;
+  const next = [];
+  for (let i = 0; i < n; i++) next.push(existing[i] || blankDay());
+  state.itinerary = next;
+  renderItinerary();
+  updateUI();
+}
+
+/* ================================================================
+   7. SAMPLE DATA
+   ================================================================ */
+function sampleState() {
+  const today = todayISO();
+  return normalizeState({
+    mode: 'quotation',
+    currency: 'USD',
+
+    agency: {
+      name: 'Serendipity Travel Co.',
+      email: 'hello@serendipity.travel',
+      phone: '+94 11 234 5678',
+      address: '42 Galle Face Terrace, Colombo 03, Sri Lanka',
+      website: 'www.serendipity.travel'
+    },
+    client: {
+      name: 'Mr. & Mrs. James Whitfield',
+      email: 'j.whitfield@example.com',
+      phone: '+44 7700 900123',
+      address: '18 Kensington Gardens, London W2 4XA, United Kingdom'
+    },
+
+    trip: {
+      title: 'Sri Lanka Highlights — Cultural Triangle & South Coast',
+      destination: 'Sri Lanka',
+      startDate: addDays(today, 30),
+      days: 5
+    },
+    doc: {
+      quoteRef: 'Q-2025-0142',
+      invoiceNo: 'INV-2025-0142',
+      issueDate: today,
+      validityDate: addDays(today, 14),
+      dueDate: addDays(today, 30)
+    },
+
+    accommodation: [
+      { desc: 'Heritance Kandalama — Deluxe Room (Bed & Breakfast)', nights: 2, rooms: 1, rate: 180 },
+      { desc: 'Cinnamon Bentota Beach — Sea View Suite (Half Board)',  nights: 3, rooms: 1, rate: 220 }
+    ],
+    transport: [
+      { desc: 'Private A/C car with English-speaking chauffeur guide', qty: 5, rate: 75 },
+      { desc: 'Airport transfers (arrival & departure)',                qty: 2, rate: 45 }
+    ],
+    activities: [
+      { desc: 'Sigiriya Rock Fortress — guided excursion (incl. tickets)', qty: 2, rate: 65 },
+      { desc: 'Kandy Temple of the Tooth & cultural dance show',           qty: 2, rate: 40 },
+      { desc: 'Madu River boat safari',                                    qty: 2, rate: 35 },
+      { desc: 'Galle Fort walking tour with local guide',                  qty: 2, rate: 35 }
+    ],
+
+    markupPct: 12,
+    discountType: 'percent',
+    discountValue: 5,
+    taxPct: 8,
+    deposit: 1000,
+
+    itinerary: [
+      {
+        title: 'Colombo → Dambulla (Cultural Triangle)',
+        morning: 'Arrival at Bandaranaike International Airport; met by your chauffeur guide.',
+        afternoon: 'Scenic drive to Dambulla via Kurunegala. Visit the Dambulla Cave Temple.',
+        evening: 'Check in and relax by the infinity pool overlooking Kandalama Lake.',
+        stay: 'Heritance Kandalama',
+        meals: 'Dinner',
+        notes: 'Early check-in requested.'
+      },
+      {
+        title: 'Sigiriya & Polonnaruwa Ancient City',
+        morning: 'Sunrise climb of Sigiriya Rock Fortress with a specialist guide.',
+        afternoon: 'Cycle tour of the Polonnaruwa ruined city; visit the Gal Vihara.',
+        evening: 'Free time; optional ayurvedic massage at the hotel spa.',
+        stay: 'Heritance Kandalama',
+        meals: 'Breakfast, Dinner',
+        notes: 'Comfortable walking shoes recommended.'
+      },
+      {
+        title: 'Dambulla → Kandy → Bentota',
+        morning: 'Drive to Kandy; visit the Temple of the Sacred Tooth Relic.',
+        afternoon: 'Traditional cultural dance performance, then scenic train-style drive to the coast.',
+        evening: 'Arrive Bentota; welcome drink and dinner by the sea.',
+        stay: 'Cinnamon Bentota Beach',
+        meals: 'Breakfast, Dinner',
+        notes: 'Long transfer day — approx. 5 hours driving.'
+      },
+      {
+        title: 'Galle Fort & Madu River Safari',
+        morning: 'Madu River boat safari through mangrove tunnels.',
+        afternoon: 'Explore the UNESCO-listed Galle Fort on foot with a local historian.',
+        evening: 'Sunset at Japanese Peace Pagoda; seafood dinner at a beach restaurant.',
+        stay: 'Cinnamon Bentota Beach',
+        meals: 'Breakfast',
+        notes: ''
+      },
+      {
+        title: 'Bentota → Colombo — Departure',
+        morning: 'Leisurely breakfast and free time on the beach.',
+        afternoon: 'Transfer to Colombo for a short city orientation tour.',
+        evening: 'Airport drop-off for your onward flight.',
+        stay: '—',
+        meals: 'Breakfast',
+        notes: 'Please allow 3 hours before departure for check-in.'
+      }
+    ],
+
+    showItinerary: true
+  });
+}
+
+function loadSample() {
+  state = sampleState();
+  syncBindings();
+  ['accommodation', 'transport', 'activities'].forEach(renderGroup);
+  renderItinerary();
+  updateUI();
+}
+
+function resetAll() {
+  if (!confirm('Clear the current quote and start fresh?\n(Agency details are kept.)')) return;
+
+  const keepAgency = Object.assign({}, state.agency);
+  state = defaultState();
+  state.agency = keepAgency;
+
+  syncBindings();
+  ['accommodation', 'transport', 'activities'].forEach(renderGroup);
+  renderItinerary();
+  updateUI();
+}
+
+/* ================================================================
+   8. EXPORT & PRINT
+   ================================================================ */
+
+/** Capture the preview sheet as a canvas with export chrome hidden. */
+async function captureSheet() {
+  const sheet = document.getElementById('previewSheet');
+
+  document.body.classList.add('exporting');
+  const prevScroll = window.scrollY;
+  window.scrollTo(0, 0);
+
+  // Give the browser a frame to apply the exporting class / scroll reset.
+  await new Promise(r => setTimeout(r, 60));
+
+  try {
+    return await html2canvas(sheet, {
+      scale: 2,
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      logging: false,
+      windowWidth: document.documentElement.scrollWidth
+    });
+  } finally {
+    document.body.classList.remove('exporting');
+    window.scrollTo(0, prevScroll);
+  }
+}
+
+/** Build a filesystem-safe base filename from the current document. */
+function exportBaseName() {
+  const ref = (state.mode === 'invoice' ? state.doc.invoiceNo : state.doc.quoteRef) || 'document';
+  const clean = String(ref).replace(/[^\w\-]+/g, '_');
+  return `${state.mode === 'invoice' ? 'Invoice' : 'Quotation'}_${clean}`;
+}
+
+function downloadDataURL(dataURL, filename) {
+  const a = document.createElement('a');
+  a.href = dataURL;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function exportImage(format) {
+  try {
+    const canvas = await captureSheet();
+    const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
+    const dataURL = canvas.toDataURL(mime, 0.95);
+    downloadDataURL(dataURL, `${exportBaseName()}.${format}`);
+  } catch (err) {
+    console.error(err);
+    alert('Sorry — the image export failed. Please try again.');
+  }
+}
+
+async function exportPDF() {
+  try {
+    const canvas = await captureSheet();
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const margin = 8;
+
+    const imgW = pageW - margin * 2;
+    const imgH = (canvas.height * imgW) / canvas.width;
+    const usableH = pageH - margin * 2;
+
+    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+
+    let heightLeft = imgH;
+    let position = margin;
+
+    pdf.addImage(imgData, 'JPEG', margin, position, imgW, imgH);
+    heightLeft -= usableH;
+
+    while (heightLeft > 0) {
+      position = margin - (imgH - heightLeft);
+      pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', margin, position, imgW, imgH);
+      heightLeft -= usableH;
+    }
+
+    pdf.save(`${exportBaseName()}.pdf`);
+  } catch (err) {
+    console.error(err);
+    alert('Sorry — the PDF export failed. Please try again.');
+  }
+}
+
+/* ================================================================
+   9. BOOT
+   ================================================================ */
+(function init() {
+  const saved = loadState();
+  // First visit → start with the sample tour so everything is visible.
+  state = saved || sampleState();
+
+  syncBindings();
+  bindStaticInputs();
+
+  ['accommodation', 'transport', 'activities'].forEach(renderGroup);
+  renderItinerary();
+  updateUI();
+})();
+</script>
+</body>
+</html>
